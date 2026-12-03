@@ -4,6 +4,7 @@ import plotly.express as px
 
 st.set_page_config(page_title="Dashboard Pelanggaran SETRA", layout="wide")
 st.image("Logo Setra.png", width=300)
+st.title("PT SETRA PRABA PERKASA")
 st.subheader("Dashboard Monitoring Punishment")
 
 SHEET_ID = "1U2pNGXMfffHxeOF3cXS9ba54TTuqf2q61he-qfX0bSo"
