@@ -4,7 +4,7 @@ import plotly.express as px
 
 st.set_page_config(page_title="Dashboard Monitoring Operation SETRA", layout="wide")
 
-# ================= DESIGN DARI WARNA LOGO SETRA =================
+# ================= DESIGN DARI WARNA LOGO SETRA - JANGAN DIUBAH =================
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -58,7 +58,11 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# ================= HEADER =================
+# ================= MENU =================
+if "menu" not in st.session_state:
+    st.session_state.menu = "home"
+
+# ================= HEADER - SAMA KAYAK GITHUB =================
 c1, c2 = st.columns([1, 5])
 with c1:
     st.image("LOGO.png", width=170)
@@ -73,7 +77,29 @@ with c2:
     </div>
     """, unsafe_allow_html=True)
 
-# ================= LOAD DATA =================
+# ================= MENU AWAL =================
+if st.session_state.menu == "home":
+    st.markdown('<div class="section-title">Pilih Dashboard</div>', unsafe_allow_html=True)
+    if st.button("📕  DASHBOARD PUNISHMENT", use_container_width=True):
+        st.session_state.menu = "punishment"
+        st.rerun()
+    st.write("")
+    if st.button("⛽  DASHBOARD RASIO BBM (Segera)", use_container_width=True, disabled=True):
+        pass
+    st.write("")
+    if st.button("🎯  DASHBOARD KPI (Segera)", use_container_width=True, disabled=True):
+        pass
+    st.write("")
+    if st.button("📅  DASHBOARD MONITORING DAILY (Segera)", use_container_width=True, disabled=True):
+        pass
+    st.stop()
+
+# ================= TOMBOL KEMBALI =================
+if st.button("⬅️ Kembali ke Menu Utama"):
+    st.session_state.menu = "home"
+    st.rerun()
+
+# ================= LOAD DATA - SAMA KAYAK GITHUB, + 1 BARIS BENERIN KOLOM KEMBAR =================
 SHEET_ID = "1U2pNGXMfffHxeOF3cXS9ba54TTuqf2q61he-qfX0bSo"
 URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv&gid=0"
 
@@ -81,6 +107,7 @@ URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv&gid=
 def load_data():
     df = pd.read_csv(URL)
     df.columns = [c.strip().upper() for c in df.columns]
+    df = df.loc[:, ~df.columns.duplicated()]
     if 'NO' in df.columns:
         df = df.drop(columns=['NO'])
     bulan_map = {'Januari':'January','Februari':'February','Maret':'March','April':'April','Mei':'May','Juni':'June','Juli':'July','Agustus':'August','September':'September','Oktober':'October','November':'November','Desember':'December'}
@@ -103,7 +130,7 @@ except:
 
 st.success(f"Data berhasil diambil — Total {len(df)} pelanggaran dari Google Sheets.")
 
-# ================= FILTER =================
+# ================= FILTER - SAMA KAYAK GITHUB =================
 st.sidebar.header("Filter Data")
 tahun_pilih = st.sidebar.multiselect("Tahun", sorted(df['TAHUN'].dropna().unique()), default=sorted(df['TAHUN'].dropna().unique()))
 bulan_pilih = st.sidebar.multiselect("Bulan", sorted(df['BULAN'].dropna().unique()), default=sorted(df['BULAN'].dropna().unique()))
@@ -115,7 +142,7 @@ df_f = df[(df['TAHUN'].isin(tahun_pilih)) & (df['BULAN'].isin(bulan_pilih)) & (d
 def hitung_jenis(keyword):
     return len(df_f[df_f['JENIS PELANGGARAN'].astype(str).str.contains(keyword, case=False, na=False)])
 
-# ================= KPI =================
+# ================= KPI - SAMA KAYAK GITHUB =================
 st.markdown('<div class="section-title">Ringkasan Pelanggaran</div>', unsafe_allow_html=True)
 k1, k2, k3 = st.columns(3)
 k1.metric("Total Pelanggaran", len(df_f))
@@ -132,7 +159,7 @@ BIRU_SETRA = "#0E4DA4"
 BIRU_TERANG = "#2A7FFF"
 PIE_COLORS = ["#071F45", "#0E4DA4", "#2A7FFF", "#7AB0FF", "#B9CFFF", "#5B6B85"]
 
-# ================= CHART ATAS =================
+# ================= CHART ATAS - SAMA KAYAK GITHUB =================
 st.markdown('<div class="section-title">Record Punishment</div>', unsafe_allow_html=True)
 df_chart = df_f.dropna(subset=['TANGGAL_SORT']).copy()
 df_chart['BULAN_ANGKA'] = df_chart['TANGGAL_SORT'].dt.month
@@ -154,7 +181,7 @@ with col2:
     fig_pie.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, font=dict(family="Inter"))
     st.plotly_chart(fig_pie, use_container_width=True)
 
-# ================= CHART BAWAH =================
+# ================= CHART BAWAH - SAMA KAYAK GITHUB =================
 d_day = df_chart.groupby('TANGGAL_HARI').size().reset_index(name='count').sort_values('TANGGAL_HARI')
 d_day = d_day.set_index('TANGGAL_HARI').reindex(range(1, 32), fill_value=0).reset_index()
 d_day.columns = ['TANGGAL_HARI', 'count']
@@ -171,7 +198,7 @@ fig3.update_traces(textposition='outside')
 fig3.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter"), title_font=dict(size=14), xaxis=dict(showgrid=True, gridcolor="#EDF1F8"), yaxis=dict(showgrid=False))
 st.plotly_chart(fig3, use_container_width=True)
 
-# ================= TABEL =================
+# ================= TABEL - SAMA KAYAK GITHUB =================
 st.markdown('<div class="section-title">Detail Data Pelanggaran</div>', unsafe_allow_html=True)
 df_tampil = df_f.drop(columns=['TANGGAL_SORT', 'ID_KARYAWAN'], errors='ignore')
 st.dataframe(df_tampil, use_container_width=True)
