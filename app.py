@@ -174,6 +174,11 @@ def load_data():
     df['JENIS PELANGGARAN'] = df['JENIS PELANGGARAN'].astype(str).str.strip().str.upper()
     df['OPERATING POINT'] = df['OPERATING POINT'].astype(str).str.strip().str.upper()
     df['VENDOR'] = df['VENDOR'].astype(str).str.strip().str.upper()
+    # --- BARU: JABATAN ---
+    if 'JABATAN' in df.columns:
+        df['JABATAN'] = df['JABATAN'].astype(str).str.strip().str.upper().replace({'NAN':'-', '':'-', 'NONE':'-'})
+    else:
+        df['JABATAN'] = '-'
     df['ID_KARYAWAN'] = df.apply(lambda x: x['NIK'] if x['NIK'] not in ['nan','','None'] else x['NAMA'], axis=1)
     return df
 
@@ -211,6 +216,7 @@ if not list_bulan:
 list_jenis = sorted([x for x in df['JENIS PELANGGARAN'].dropna().unique() if x not in ["NAN",""]])
 list_vendor = sorted([x for x in df['VENDOR'].dropna().unique() if x not in ["NAN",""]])
 list_op = sorted([x for x in df['OPERATING POINT'].dropna().unique() if x not in ["NAN",""]])
+list_jabatan = sorted([x for x in df['JABATAN'].dropna().unique() if x not in ["NAN","-",""]])
 
 tahun_pilih = st.sidebar.multiselect("Tahun", list_tahun, default=list_tahun, placeholder="Pilih Tahun...")
 bulan_pilih = st.sidebar.multiselect("Bulan", list_bulan, default=list_bulan, placeholder="Pilih Bulan...")
@@ -218,9 +224,11 @@ st.sidebar.markdown("---")
 jenispelanggaran_pilih = filter_searchable("Jenis Pelanggaran", list_jenis, "cari_jenis", "pilih_jenis", "Ketik: GPS / BBM / REGULER...")
 vendor_pilih = filter_searchable("Vendor", list_vendor, "cari_vendor", "pilih_vendor", "Ketik nama vendor...")
 op_pilih = filter_searchable("Operating Point", list_op, "cari_op", "pilih_op", "Ketik: CIK / MARUNDA / BULKY...")
+# --- BARU: FILTER JABATAN ---
+jabatan_pilih = filter_searchable("Jabatan", list_jabatan, "cari_jabatan", "pilih_jabatan", "Ketik: DRIVER / HELPER / ADMIN...")
 
 if st.sidebar.button("🔄 Reset Semua Filter"):
-    for k in ["cari_jenis","pilih_jenis","cari_vendor","pilih_vendor","cari_op","pilih_op"]:
+    for k in ["cari_jenis","pilih_jenis","cari_vendor","pilih_vendor","cari_op","pilih_op","cari_jabatan","pilih_jabatan"]:
         if k in st.session_state:
             del st.session_state[k]
     st.rerun()
@@ -230,7 +238,8 @@ df_f = df[
     (df['BULAN'].isin(bulan_pilih)) &
     (df['VENDOR'].isin(vendor_pilih)) &
     (df["JENIS PELANGGARAN"].isin(jenispelanggaran_pilih)) &
-    (df['OPERATING POINT'].isin(op_pilih))
+    (df['OPERATING POINT'].isin(op_pilih)) &
+    (df['JABATAN'].isin(jabatan_pilih))
 ]
 
 def hitung_jenis(keyword):
@@ -289,28 +298,20 @@ fig3.update_traces(textposition='outside')
 fig3.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter"), title_font=dict(size=14), xaxis=dict(showgrid=True, gridcolor="#EDF1F8"), yaxis=dict(showgrid=False))
 st.plotly_chart(fig3, use_container_width=True)
 
-# ================= BARU: 10 OP PALING LAMA TIDAK UPDATE =================
+# ================= 10 OP PALING LAMA TIDAK UPDATE =================
 st.markdown('<div class="section-title">🚨 10 Operating Point Paling Lama Tidak Update</div>', unsafe_allow_html=True)
 st.markdown('<p style="color:#5B6B85; font-size:13px; margin-top:-6px;">Diurutkan dari yang paling lama tidak ada data pelanggaran baru. Hitung dari tanggal terakhir update di data yang sudah ter-filter.</p>', unsafe_allow_html=True)
-
-# Pakai data yang SUDAH ter-filter, tapi kalau mau lihat semua OP, reset filter dulu
 df_last = df_f.dropna(subset=['TANGGAL_SORT']).copy()
 if len(df_last) > 0:
     hari_ini = pd.Timestamp(date.today())
-    # Ambil tanggal terakhir per OP
     last_update = df_last.groupby('OPERATING POINT')['TANGGAL_SORT'].max().reset_index()
     last_update.columns = ['OPERATING POINT', 'TANGGAL TERAKHIR UPDATE']
-    # Hitung selisih hari
     last_update['SELISIH HARI'] = (hari_ini - last_update['TANGGAL TERAKHIR UPDATE']).dt.days
-    # Total data per OP biar ketahuan OP-nya aktif apa enggak
     total_per_op = df_f.groupby('OPERATING POINT').size().reset_index(name='TOTAL DATA')
     last_update = last_update.merge(total_per_op, on='OPERATING POINT', how='left')
-    # Urutkan dari yang paling lama
     last_update = last_update.sort_values('SELISIH HARI', ascending=False).head(10).reset_index(drop=True)
-    # Tambah ranking
     last_update.index = last_update.index + 1
     last_update.index.name = 'RANK'
-
     def bikin_keterangan(hari):
         if hari == 0:
             return "✅ Update hari ini"
@@ -333,12 +334,8 @@ if len(df_last) > 0:
             sisa = hari % 365
             bulan = sisa // 30
             return f"{tahun} tahun {bulan} bulan yang lalu"
-
     last_update['KETERANGAN'] = last_update['SELISIH HARI'].apply(bikin_keterangan)
-    # Format tanggal jadi DD-MM-YYYY biar gampang dibaca
     last_update['TANGGAL TERAKHIR UPDATE'] = last_update['TANGGAL TERAKHIR UPDATE'].dt.strftime('%d %B %Y')
-
-    # Tampilkan
     st.dataframe(
         last_update[['OPERATING POINT', 'TANGGAL TERAKHIR UPDATE', 'SELISIH HARI', 'KETERANGAN', 'TOTAL DATA']],
         use_container_width=True,
@@ -350,8 +347,6 @@ if len(df_last) > 0:
             "TOTAL DATA": st.column_config.NumberColumn("TOTAL DATA", format="%d"),
         }
     )
-
-    # Highlight OP yang paling parah
     paling_lama = last_update.iloc[0]
     st.warning(f"⚠️ Paling lama: **{paling_lama['OPERATING POINT']}** — terakhir update **{paling_lama['TANGGAL TERAKHIR UPDATE']}** ({paling_lama['KETERANGAN']})")
 else:
@@ -361,6 +356,9 @@ st.markdown('<div class="section-title">Detail Data Pelanggaran</div>', unsafe_a
 df_tampil = df_f.drop(columns=['TANGGAL_SORT', 'ID_KARYAWAN'], errors='ignore')
 st.dataframe(df_tampil, use_container_width=True)
 
+# ================= BARU: KARYAWAN + JABATAN =================
 st.markdown('<div class="section-title">Karyawan Paling Sering Melanggar</div>', unsafe_allow_html=True)
-top_nama = df_f.groupby(['NAMA','OPERATING POINT']).size().reset_index(name='JUMLAH').sort_values('JUMLAH', ascending=False).head(10)
+top_nama = df_f.groupby(['NAMA','OPERATING POINT','JABATAN']).size().reset_index(name='JUMLAH').sort_values('JUMLAH', ascending=False).head(10).reset_index(drop=True)
+top_nama.index = top_nama.index + 1
+top_nama.index.name = 'RANK'
 st.dataframe(top_nama, use_container_width=True)
