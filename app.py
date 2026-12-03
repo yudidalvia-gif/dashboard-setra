@@ -60,7 +60,7 @@ k3.metric("Total Pelanggaran Jenis Rasio BBM", hitung_jenis("RASIO BBM"))
 
 k4, k5, k6 = st.columns(3)
 k4.metric("Total Pelanggaran Jenis GPS", hitung_jenis("GPS"))
-k5.metric("Total Pelanggaran Jenis System", hitung_jenis("SYSTEM"))
+k5.metric("Total Pelanggaran Jenis System", hitung_jenis("SISTEM"))
 k6.metric("Total Pelanggaran Jenis Reguler", hitung_jenis("REGULER"))
 
 # --- 3 CHART RECORD PUNISHMENT ---
