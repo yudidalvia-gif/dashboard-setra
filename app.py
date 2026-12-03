@@ -4,7 +4,7 @@ import plotly.express as px
 
 st.set_page_config(page_title="Dashboard Monitoring Operation SETRA", layout="wide")
 
-# --- DESIGN DARI WARNA LOGO SETRA ---
+# ================= DESIGN DARI WARNA LOGO SETRA =================
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -12,31 +12,23 @@ st.markdown("""
     .stApp { background-color: #EDF1F8; }
     .block-container { padding-top: 1.2rem; max-width: 1350px; }
 
-    /* HEADER - GRADASI PERSIS LOGO */
     .topbar {
         background: linear-gradient(90deg, #071F45 0%, #0E4DA4 55%, #2A7FFF 100%);
-        border-radius: 16px;
-        padding: 20px 26px;
+        border-radius: 16px; padding: 20px 26px;
         display: flex; justify-content: space-between; align-items: center;
-        margin-bottom: 18px;
-        box-shadow: 0 8px 25px rgba(7,31,69,0.25);
+        margin-bottom: 18px; box-shadow: 0 8px 25px rgba(7,31,69,0.25);
     }
-    .topbar h1 { margin:0; font-size: 23px; font-weight: 800; color: white; letter-spacing: -0.5px; text-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+    .topbar h1 { margin:0; font-size: 23px; font-weight: 800; color: white; letter-spacing: -0.5px; }
     .topbar p { margin: 4px 0 0 0; font-size: 13px; color: #D6E4FF; }
     .badge {
         background: rgba(255,255,255,0.18); color: white; font-size: 11px; font-weight: 600;
         padding: 7px 13px; border-radius: 20px; letter-spacing: 0.5px;
-        border: 1px solid rgba(255,255,255,0.3); backdrop-filter: blur(5px);
+        border: 1px solid rgba(255,255,255,0.3);
     }
-
-    /* KPI - PUTIH + GARIS BIRU LOGO */
     div[data-testid="stMetric"] {
-        background: #FFFFFF !important;
-        border: 1px solid #D6E0F0 !important;
-        border-top: 4px solid #0E4DA4 !important;
-        border-radius: 14px !important;
-        padding: 18px !important;
-        box-shadow: 0 2px 10px rgba(7,31,69,0.06) !important;
+        background: #FFFFFF !important; border: 1px solid #D6E0F0 !important;
+        border-top: 4px solid #0E4DA4 !important; border-radius: 14px !important;
+        padding: 18px !important; box-shadow: 0 2px 10px rgba(7,31,69,0.06) !important;
     }
     div[data-testid="stMetric"] label {
         color: #5B6B85 !important; font-size: 11px !important;
@@ -45,8 +37,6 @@ st.markdown("""
     div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
         color: #071F45 !important; font-size: 30px !important; font-weight: 800 !important;
     }
-
-    /* SECTION TITLE */
     .section-title {
         font-size: 15px; font-weight: 800; color: #071F45;
         margin: 22px 0 12px 0; display: flex; align-items: center; gap: 9px;
@@ -56,23 +46,19 @@ st.markdown("""
         background: linear-gradient(180deg, #0E4DA4, #2A7FFF);
         border-radius: 3px; display: inline-block;
     }
-
-    /* CHART BOX */
     div[data-testid="stPlotlyChart"] {
         background: white; border: 1px solid #D6E0F0;
         border-radius: 14px; padding: 8px;
         box-shadow: 0 2px 10px rgba(7,31,69,0.05);
     }
     div[data-testid="stDataFrame"] { border-radius: 14px; overflow: hidden; border: 1px solid #D6E0F0; }
-
-    /* SIDEBAR - DONGKER LOGO */
     section[data-testid="stSidebar"] { background: linear-gradient(180deg, #071F45 0%, #0A2E62 100%) !important; }
     section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2, section[data-testid="stSidebar"] h3, section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] p { color: #E6EEFF !important; }
     div[data-testid="stSuccess"] { background: #E8F0FF; color: #071F45; border: 1px solid #B9CFFF; border-radius: 10px; }
 </style>
 """, unsafe_allow_html=True)
 
-# --- HEADER ---
+# ================= HEADER =================
 c1, c2 = st.columns([1, 5])
 with c1:
     st.image("LOGO.png", width=170)
@@ -87,6 +73,7 @@ with c2:
     </div>
     """, unsafe_allow_html=True)
 
+# ================= LOAD DATA =================
 SHEET_ID = "1U2pNGXMfffHxeOF3cXS9ba54TTuqf2q61he-qfX0bSo"
 URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv&gid=0"
 
@@ -104,6 +91,7 @@ def load_data():
     df = df.sort_values('TANGGAL_SORT', ascending=False)
     df['NAMA'] = df['NAMA'].astype(str).str.strip().str.upper()
     df['NIK'] = df['NIK'].astype(str).str.strip()
+    df['JENIS PELANGGARAN'] = df['JENIS PELANGGARAN'].astype(str).str.strip().str.upper()
     df['ID_KARYAWAN'] = df.apply(lambda x: x['NIK'] if x['NIK'] not in ['nan','','None'] else x['NAMA'], axis=1)
     return df
 
@@ -115,6 +103,7 @@ except:
 
 st.success(f"Data berhasil diambil — Total {len(df)} pelanggaran dari Google Sheets.")
 
+# ================= FILTER =================
 st.sidebar.header("Filter Data")
 tahun_pilih = st.sidebar.multiselect("Tahun", sorted(df['TAHUN'].dropna().unique()), default=sorted(df['TAHUN'].dropna().unique()))
 bulan_pilih = st.sidebar.multiselect("Bulan", sorted(df['BULAN'].dropna().unique()), default=sorted(df['BULAN'].dropna().unique()))
@@ -126,46 +115,48 @@ df_f = df[(df['TAHUN'].isin(tahun_pilih)) & (df['BULAN'].isin(bulan_pilih)) & (d
 def hitung_jenis(keyword):
     return len(df_f[df_f['JENIS PELANGGARAN'].astype(str).str.contains(keyword, case=False, na=False)])
 
+# ================= KPI =================
 st.markdown('<div class="section-title">Ringkasan Pelanggaran</div>', unsafe_allow_html=True)
 k1, k2, k3 = st.columns(3)
 k1.metric("Total Pelanggaran", len(df_f))
 k2.metric("Total Karyawan Terlibat", df_f['ID_KARYAWAN'].nunique())
-k3.metric("Rasio BBM", hitung_jenis("RASIO BBM"))
+k3.metric("Total Pelanggaran Jenis Rasio BBM", hitung_jenis("RASIO BBM"))
 k4, k5, k6 = st.columns(3)
-k4.metric("GPS", hitung_jenis("GPS"))
-k5.metric("System", hitung_jenis("SYSTEM"))
-k6.metric("Reguler", hitung_jenis("REGULER"))
+k4.metric("Total Pelanggaran Jenis GPS", hitung_jenis("GPS"))
+# SISTEM dan SYSTEM dihitung bareng biar tidak 0
+k5.metric("Total Pelanggaran Jenis System", hitung_jenis("SISTEM") + hitung_jenis("SYSTEM"))
+k6.metric("Total Pelanggaran Jenis Reguler", hitung_jenis("REGULER"))
 
-# --- PALET DARI LOGO SETRA ---
+# ================= WARNA =================
 NAVY = "#071F45"
 BIRU_SETRA = "#0E4DA4"
 BIRU_TERANG = "#2A7FFF"
 PIE_COLORS = ["#071F45", "#0E4DA4", "#2A7FFF", "#7AB0FF", "#B9CFFF", "#5B6B85"]
 
+# ================= CHART ATAS =================
 st.markdown('<div class="section-title">Record Punishment</div>', unsafe_allow_html=True)
 df_chart = df_f.dropna(subset=['TANGGAL_SORT']).copy()
 df_chart['BULAN_ANGKA'] = df_chart['TANGGAL_SORT'].dt.month
 df_chart['TANGGAL_HARI'] = df_chart['TANGGAL_SORT'].dt.day
 
-col_new1, col_new2 = st.columns(2)
-with col_new1:
+col1, col2 = st.columns(2)
+with col1:
     d_ytd = df_chart.groupby('BULAN_ANGKA').size().reset_index(name='count').sort_values('BULAN_ANGKA')
     fig_ytd = px.bar(d_ytd, x='BULAN_ANGKA', y='count', title='Trend Record Punishment YTD', color_discrete_sequence=[BIRU_SETRA], text='count')
     fig_ytd.update_traces(textposition='outside', textfont=dict(color="#071F45", size=11))
-    fig_ytd.update_layout(showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter", color="#071F45"), title_font=dict(size=14, color="#071F45"), xaxis=dict(title="", showgrid=False), yaxis=dict(title="", showgrid=True, gridcolor="#EDF1F8"))
+    fig_ytd.update_layout(showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter", color="#071F45"), title_font=dict(size=14, color="#071F45"), xaxis=dict(title="Bulan", showgrid=False), yaxis=dict(title="Total", showgrid=True, gridcolor="#EDF1F8"))
     st.plotly_chart(fig_ytd, use_container_width=True)
 
-with col_new2:
-    if len(df_chart) > 0:
-        bulan_terakhir = df_chart['BULAN_ANGKA'].max()
-        df_curr = df_chart[df_chart['BULAN_ANGKA'] == bulan_terakhir]
-        d_curr = df_curr['JENIS PELANGGARAN'].value_counts().reset_index()
-        d_curr.columns = ['JENIS PELANGGARAN', 'count']
-        fig_curr = px.pie(d_curr, names='JENIS PELANGGARAN', values='count', title='Record Punishment Current Month', color_discrete_sequence=PIE_COLORS, hole=0.45)
-        fig_curr.update_traces(textinfo='percent+label+value', textposition='outside', textfont=dict(size=11))
-        fig_curr.update_layout(showlegend=False, font=dict(family="Inter"))
-        st.plotly_chart(fig_curr, use_container_width=True)
+with col2:
+    # BUKAN CURRENT MONTH LAGI - Total sesuai filter
+    d_pie = df_f['JENIS PELANGGARAN'].value_counts().reset_index()
+    d_pie.columns = ['JENIS PELANGGARAN', 'count']
+    fig_pie = px.pie(d_pie, names='JENIS PELANGGARAN', values='count', title='Record Punishment per Jenis Pelanggaran', color_discrete_sequence=PIE_COLORS, hole=0.45)
+    fig_pie.update_traces(textinfo='percent+label+value', textposition='outside', textfont=dict(size=11))
+    fig_pie.update_layout(showlegend=False, font=dict(family="Inter"))
+    st.plotly_chart(fig_pie, use_container_width=True)
 
+# ================= CHART BAWAH =================
 d_day = df_chart.groupby('TANGGAL_HARI').size().reset_index(name='count').sort_values('TANGGAL_HARI')
 d_day = d_day.set_index('TANGGAL_HARI').reindex(range(1, 32), fill_value=0).reset_index()
 d_day.columns = ['TANGGAL_HARI', 'count']
@@ -175,22 +166,14 @@ fig_day.update_layout(showlegend=False, plot_bgcolor='white', paper_bgcolor='whi
 st.plotly_chart(fig_day, use_container_width=True)
 
 st.markdown('<div class="section-title">Detail Analisis</div>', unsafe_allow_html=True)
-col_a, col_b = st.columns(2)
-with col_a:
-    d2 = df_f['JENIS PELANGGARAN'].value_counts().reset_index()
-    d2.columns = ['JENIS PELANGGARAN', 'count']
-    fig2 = px.pie(d2, names='JENIS PELANGGARAN', values='count', title='Pelanggaran per Jenis', color_discrete_sequence=PIE_COLORS, hole=0.45)
-    fig2.update_traces(textinfo='percent+label+value', textposition='outside')
-    fig2.update_layout(showlegend=False, font=dict(family="Inter"))
-    st.plotly_chart(fig2, use_container_width=True)
-with col_b:
-    top_op = df_f['OPERATING POINT'].value_counts().head(10).reset_index()
-    top_op.columns = ['OPERATING POINT', 'count']
-    fig3 = px.bar(top_op, x='count', y='OPERATING POINT', orientation='h', title='Top 10 Operating Point', text='count', color_discrete_sequence=[BIRU_SETRA])
-    fig3.update_traces(textposition='outside')
-    fig3.update_layout(showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter"), title_font=dict(size=14), xaxis=dict(showgrid=True, gridcolor="#EDF1F8"), yaxis=dict(showgrid=False))
-    st.plotly_chart(fig3, use_container_width=True)
+top_op = df_f['OPERATING POINT'].value_counts().head(10).reset_index()
+top_op.columns = ['OPERATING POINT', 'count']
+fig3 = px.bar(top_op, x='count', y='OPERATING POINT', orientation='h', title='Top 10 Operating Point Terbanyak Pelanggaran', text='count', color_discrete_sequence=[BIRU_SETRA])
+fig3.update_traces(textposition='outside')
+fig3.update_layout(showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter"), title_font=dict(size=14), xaxis=dict(showgrid=True, gridcolor="#EDF1F8"), yaxis=dict(showgrid=False))
+st.plotly_chart(fig3, use_container_width=True)
 
+# ================= TABEL =================
 st.markdown('<div class="section-title">Detail Data Pelanggaran</div>', unsafe_allow_html=True)
 df_tampil = df_f.drop(columns=['TANGGAL_SORT', 'ID_KARYAWAN'], errors='ignore')
 st.dataframe(df_tampil, use_container_width=True)
