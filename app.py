@@ -54,8 +54,6 @@ st.markdown("""
     section[data-testid="stSidebar"] { background: linear-gradient(180deg, #071F45 0%, #0A2E62 100%) !important; }
     section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2, section[data-testid="stSidebar"] h3, section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] p { color: #E6EEFF !important; }
     div[data-testid="stSuccess"] { background: #E8F0FF; color: #071F45; border: 1px solid #B9CFFF; border-radius: 10px; }
-    /* Biar kotak search di multiselect lebih keliatan */
-    div[data-testid="stMultiSelect"] div[data-baseweb="select"] { background: white; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -66,22 +64,9 @@ if "menu" not in st.session_state:
 if st.session_state.menu == "home":
     st.markdown("""
     <style>
-        .logo-box {
-            background: white;
-            border: 1px solid #D6E0F0;
-            border-radius: 18px;
-            padding: 22px 20px 16px 20px;
-            text-align: center;
-            box-shadow: 0 8px 25px rgba(7,31,69,0.08);
-            margin-bottom: 18px;
-        }
-        .logo-box h1 {
-            margin: 10px 0 0 0; font-size: 26px; font-weight: 800;
-            color: #071F45; letter-spacing: -0.5px;
-        }
-        .logo-box p {
-            margin: 4px 0 0 0; font-size: 13px; color: #5B6B85;
-        }
+        .logo-box { background: white; border: 1px solid #D6E0F0; border-radius: 18px; padding: 22px 20px 16px 20px; text-align: center; box-shadow: 0 8px 25px rgba(7,31,69,0.08); margin-bottom: 18px; }
+        .logo-box h1 { margin: 10px 0 0 0; font-size: 26px; font-weight: 800; color: #071F45; letter-spacing: -0.5px; }
+        .logo-box p { margin: 4px 0 0 0; font-size: 13px; color: #5B6B85; }
     </style>
     """, unsafe_allow_html=True)
     _, clog, _ = st.columns([1, 1.2, 1])
@@ -112,25 +97,9 @@ else:
 if st.session_state.menu == "home":
     st.markdown("""
     <style>
-        div[data-testid="stButton"] > button {
-            background: white !important;
-            border: 1px solid #D6E0F0 !important;
-            border-radius: 16px !important;
-            padding: 28px 18px !important;
-            box-shadow: 0 4px 18px rgba(7,31,69,0.07) !important;
-            height: 150px !important;
-        }
-        div[data-testid="stButton"] > button:hover {
-            border: 2px solid #0E4DA4 !important;
-            box-shadow: 0 10px 28px rgba(14,77,164,0.20) !important;
-        }
-        div[data-testid="stButton"] > button > div > p {
-            font-size: 16px !important;
-            font-weight: 800 !important;
-            color: #071F45 !important;
-            line-height: 1.4 !important;
-            white-space: pre-line !important;
-        }
+        div[data-testid="stButton"] > button { background: white !important; border: 1px solid #D6E0F0 !important; border-radius: 16px !important; padding: 28px 18px !important; box-shadow: 0 4px 18px rgba(7,31,69,0.07) !important; height: 150px !important; }
+        div[data-testid="stButton"] > button:hover { border: 2px solid #0E4DA4 !important; box-shadow: 0 10px 28px rgba(14,77,164,0.20) !important; }
+        div[data-testid="stButton"] > button > div > p { font-size: 16px !important; font-weight: 800 !important; color: #071F45 !important; line-height: 1.4 !important; white-space: pre-line !important; }
     </style>
     """, unsafe_allow_html=True)
     st.markdown('<div class="section-title">Pilih Dashboard</div>', unsafe_allow_html=True)
@@ -158,14 +127,8 @@ if st.session_state.menu == "home":
 # ================= TOMBOL KEMBALI =================
 st.markdown("""
 <style>
-    div[data-testid="stButton"] > button {
-        height: auto !important;
-        padding: 8px 16px !important;
-    }
-    div[data-testid="stButton"] > button > div > p {
-        font-size: 13px !important;
-        font-weight: 600 !important;
-    }
+    div[data-testid="stButton"] > button { height: auto !important; padding: 8px 16px !important; }
+    div[data-testid="stButton"] > button > div > p { font-size: 13px !important; font-weight: 600 !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -221,9 +184,31 @@ except:
 
 st.success(f"Data berhasil diambil — Total {len(df)} pelanggaran dari Google Sheets.")
 
-# ================= FILTER - SEMUA BISA DI-SEARCH =================
+# ================= FILTER DENGAN SEARCH TERPISAH - ENAK DI HP =================
 st.sidebar.header("Filter Data")
-st.sidebar.caption("💡 Klik filter, lalu ketik untuk cari. Contoh: ketik CIK untuk cari CIKARANG")
+st.sidebar.caption("🔍 Ketik di kolom Cari, lalu pilih di bawahnya.")
+
+def filter_searchable(label, all_options, key_cari, key_pilih, placeholder_cari):
+    # 1. Kolom Cari
+    cari = st.sidebar.text_input(f"🔍 Cari {label}", key=key_cari, placeholder=placeholder_cari)
+    # 2. Filter options berdasarkan ketikan
+    if cari:
+        filtered = [o for o in all_options if cari.lower() in str(o).lower()]
+        if not filtered:
+            st.sidebar.warning(f"Tidak ada {label} yang cocok dengan '{cari}'")
+            filtered = []
+    else:
+        filtered = all_options
+    # 3. Multiselect-nya, defaultnya = semua yang ke-filter
+    # Kalau user sudah pernah pilih, kita pertahankan pilihan yang masih ada di filtered
+    dipilih = st.sidebar.multiselect(
+        label,
+        options=filtered,
+        default=filtered,
+        key=key_pilih,
+        placeholder=f"Pilih {label}..."
+    )
+    return dipilih
 
 urutan_bulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember",
                 "January","February","March","April","May","June","July","August","September","October","November","December",
@@ -236,12 +221,21 @@ list_jenis = sorted([x for x in df['JENIS PELANGGARAN'].dropna().unique() if x n
 list_vendor = sorted([x for x in df['VENDOR'].dropna().unique() if x not in ["NAN",""]])
 list_op = sorted([x for x in df['OPERATING POINT'].dropna().unique() if x not in ["NAN",""]])
 
-# Semua multiselect sekarang ada placeholder search-nya
-tahun_pilih = st.sidebar.multiselect("Tahun", list_tahun, default=list_tahun, placeholder="Ketik untuk cari Tahun...")
-bulan_pilih = st.sidebar.multiselect("Bulan", list_bulan, default=list_bulan, placeholder="Ketik untuk cari Bulan...")
-jenispelanggaran_pilih = st.sidebar.multiselect("Jenis Pelanggaran", list_jenis, default=list_jenis, placeholder="Ketik untuk cari Jenis Pelanggaran...")
-vendor_pilih = st.sidebar.multiselect("Vendor", list_vendor, default=list_vendor, placeholder="Ketik untuk cari Vendor...")
-op_pilih = st.sidebar.multiselect("Operating Point", list_op, default=list_op, placeholder="Ketik untuk cari OP... contoh: CIKARANG")
+# Tahun & Bulan tetap simple karena isinya dikit
+tahun_pilih = st.sidebar.multiselect("Tahun", list_tahun, default=list_tahun, placeholder="Pilih Tahun...")
+bulan_pilih = st.sidebar.multiselect("Bulan", list_bulan, default=list_bulan, placeholder="Pilih Bulan...")
+
+st.sidebar.markdown("---")
+# Yang banyak isinya -> pakai Search terpisah
+jenispelanggaran_pilih = filter_searchable("Jenis Pelanggaran", list_jenis, "cari_jenis", "pilih_jenis", "Ketik: GPS / BBM / REGULER...")
+vendor_pilih = filter_searchable("Vendor", list_vendor, "cari_vendor", "pilih_vendor", "Ketik nama vendor...")
+op_pilih = filter_searchable("Operating Point", list_op, "cari_op", "pilih_op", "Ketik: CIK / MARUNDA / BULKY...")
+
+if st.sidebar.button("🔄 Reset Semua Filter"):
+    for k in ["cari_jenis","pilih_jenis","cari_vendor","pilih_vendor","cari_op","pilih_op"]:
+        if k in st.session_state:
+            del st.session_state[k]
+    st.rerun()
 
 df_f = df[
     (df['TAHUN'].isin(tahun_pilih)) &
