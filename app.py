@@ -62,7 +62,6 @@ if "menu" not in st.session_state:
 
 # ================= HEADER =================
 if st.session_state.menu == "home":
-    # TAMPILAN MENU - Logo gede di tengah
     st.markdown("""
     <style>
         .logo-box {
@@ -93,7 +92,6 @@ if st.session_state.menu == "home":
     </div>
     """, unsafe_allow_html=True)
 else:
-    # TAMPILAN DALAM DASHBOARD - Logo kecil aja
     c1, c2 = st.columns([1, 5])
     with c1:
         st.image("LOGO.png", width=170)
@@ -150,13 +148,12 @@ if st.session_state.menu == "home":
     with m4:
         st.button("📅\nDASHBOARD MONITORING DAILY\n\nMonitoring Harian • Aktivitas Operasi", use_container_width=True, disabled=True)
     st.write("")
-    # Kartu ke-5 - Safety Activity - masih DISABLE
     st.button("🦺\nDASHBOARD SAFETY ACTIVITY\n\nToolbox Meeting • Inspeksi • Temuan Safety • Training", use_container_width=True, disabled=True)
     st.write("")
     st.markdown('<p style="text-align:center; color:#8A9AB5; font-size:12px;">PT SETRA PRABA PERKASA • Operation Division • Live Data Google Sheets</p>', unsafe_allow_html=True)
     st.stop()
 
-# ================= TOMBOL KEMBALI - RAMPING =================
+# ================= TOMBOL KEMBALI =================
 st.markdown("""
 <style>
     div[data-testid="stButton"] > button {
@@ -178,6 +175,18 @@ if st.button("⬅️ Kembali ke Menu Utama"):
 SHEET_ID = "1U2pNGXMfffHxeOF3cXS9ba54TTuqf2q61he-qfX0bSo"
 URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv&gid=0"
 
+def bersihin_angka(x):
+    # 2025.0 -> "2025", 1.0 -> "1", nan -> ""
+    try:
+        if pd.isna(x):
+            return ""
+        f = float(x)
+        if f.is_integer():
+            return str(int(f))
+        return str(x).strip()
+    except:
+        return str(x).strip()
+
 @st.cache_data(ttl=60)
 def load_data():
     df = pd.read_csv(URL)
@@ -185,6 +194,14 @@ def load_data():
     df = df.loc[:, ~df.columns.duplicated()]
     if 'NO' in df.columns:
         df = df.drop(columns=['NO'])
+
+    # --- FIX ANGKA .0 DI TAHUN & BULAN ---
+    if 'TAHUN' in df.columns:
+        df['TAHUN'] = df['TAHUN'].apply(bersihin_angka)
+    if 'BULAN' in df.columns:
+        # Kalau BULAN isinya angka 1.0 -> jadi "1", kalau nama bulan tetap nama
+        df['BULAN'] = df['BULAN'].apply(bersihin_angka)
+
     bulan_map = {'Januari':'January','Februari':'February','Maret':'March','April':'April','Mei':'May','Juni':'June','Juli':'July','Agustus':'August','September':'September','Oktober':'October','November':'November','Desember':'December'}
     df['TANGGAL'] = df['TANGGAL'].astype(str)
     for indo, eng in bulan_map.items():
@@ -194,6 +211,8 @@ def load_data():
     df['NAMA'] = df['NAMA'].astype(str).str.strip().str.upper()
     df['NIK'] = df['NIK'].astype(str).str.strip()
     df['JENIS PELANGGARAN'] = df['JENIS PELANGGARAN'].astype(str).str.strip().str.upper()
+    df['OPERATING POINT'] = df['OPERATING POINT'].astype(str).str.strip().str.upper()
+    df['VENDOR'] = df['VENDOR'].astype(str).str.strip().str.upper()
     df['ID_KARYAWAN'] = df.apply(lambda x: x['NIK'] if x['NIK'] not in ['nan','','None'] else x['NAMA'], axis=1)
     return df
 
@@ -205,14 +224,34 @@ except:
 
 st.success(f"Data berhasil diambil — Total {len(df)} pelanggaran dari Google Sheets.")
 
-# ================= FILTER =================
+# ================= FILTER - UDAH DIBENERIN + ADA OPERATING POINT =================
 st.sidebar.header("Filter Data")
-tahun_pilih = st.sidebar.multiselect("Tahun", sorted(df['TAHUN'].dropna().unique()), default=sorted(df['TAHUN'].dropna().unique()))
-bulan_pilih = st.sidebar.multiselect("Bulan", sorted(df['BULAN'].dropna().unique()), default=sorted(df['BULAN'].dropna().unique()))
-jenispelanggaran_pilih = st.sidebar.multiselect("Jenis Pelanggaran", sorted(df['JENIS PELANGGARAN'].dropna().unique()), default=sorted(df['JENIS PELANGGARAN'].dropna().unique()))
-vendor_pilih = st.sidebar.multiselect("Vendor", sorted(df['VENDOR'].dropna().unique()), default=sorted(df['VENDOR'].dropna().unique()))
 
-df_f = df[(df['TAHUN'].isin(tahun_pilih)) & (df['BULAN'].isin(bulan_pilih)) & (df['VENDOR'].isin(vendor_pilih)) & (df["JENIS PELANGGARAN"].isin(jenispelanggaran_pilih))]
+# Urutan bulan biar rapi
+urutan_bulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember",
+                "January","February","March","April","May","June","July","August","September","October","November","December",
+                "1","2","3","4","5","6","7","8","9","10","11","12"]
+list_tahun = sorted([x for x in df['TAHUN'].dropna().unique() if x != ""])
+list_bulan = [x for x in urutan_bulan if x in df['BULAN'].unique()]
+if not list_bulan:
+    list_bulan = sorted(df['BULAN'].dropna().unique())
+list_jenis = sorted([x for x in df['JENIS PELANGGARAN'].dropna().unique() if x not in ["NAN",""]])
+list_vendor = sorted([x for x in df['VENDOR'].dropna().unique() if x not in ["NAN",""]])
+list_op = sorted([x for x in df['OPERATING POINT'].dropna().unique() if x not in ["NAN",""]])
+
+tahun_pilih = st.sidebar.multiselect("Tahun", list_tahun, default=list_tahun)
+bulan_pilih = st.sidebar.multiselect("Bulan", list_bulan, default=list_bulan)
+jenispelanggaran_pilih = st.sidebar.multiselect("Jenis Pelanggaran", list_jenis, default=list_jenis)
+vendor_pilih = st.sidebar.multiselect("Vendor", list_vendor, default=list_vendor)
+op_pilih = st.sidebar.multiselect("Operating Point", list_op, default=list_op)
+
+df_f = df[
+    (df['TAHUN'].isin(tahun_pilih)) &
+    (df['BULAN'].isin(bulan_pilih)) &
+    (df['VENDOR'].isin(vendor_pilih)) &
+    (df["JENIS PELANGGARAN"].isin(jenispelanggaran_pilih)) &
+    (df['OPERATING POINT'].isin(op_pilih))
+]
 
 def hitung_jenis(keyword):
     return len(df_f[df_f['JENIS PELANGGARAN'].astype(str).str.contains(keyword, case=False, na=False)])
