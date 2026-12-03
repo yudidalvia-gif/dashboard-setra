@@ -11,7 +11,6 @@ st.markdown("""
     * { font-family: 'Inter', sans-serif; }
     .stApp { background-color: #EDF1F8; }
     .block-container { padding-top: 1.2rem; max-width: 1350px; }
-
     .topbar {
         background: linear-gradient(90deg, #071F45 0%, #0E4DA4 55%, #2A7FFF 100%);
         border-radius: 16px; padding: 20px 26px;
@@ -58,7 +57,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# ================= MENU =================
 if "menu" not in st.session_state:
     st.session_state.menu = "home"
 
@@ -77,7 +75,7 @@ with c2:
     </div>
     """, unsafe_allow_html=True)
 
-# ================= MENU AWAL =================
+# ================= MENU AWAL - 5 KARTU =================
 if st.session_state.menu == "home":
     st.markdown("""
     <style>
@@ -119,6 +117,9 @@ if st.session_state.menu == "home":
     with m4:
         st.button("📅\nDASHBOARD MONITORING DAILY\n\nMonitoring Harian • Aktivitas Operasi", use_container_width=True, disabled=True)
     st.write("")
+    # Kartu ke-5 - Safety Activity - masih DISABLE
+    st.button("🦺\nDASHBOARD SAFETY ACTIVITY\n\nToolbox Meeting • Inspeksi • Temuan Safety • Training", use_container_width=True, disabled=True)
+    st.write("")
     st.markdown('<p style="text-align:center; color:#8A9AB5; font-size:12px;">PT SETRA PRABA PERKASA • Operation Division • Live Data Google Sheets</p>', unsafe_allow_html=True)
     st.stop()
 
@@ -140,7 +141,7 @@ if st.button("⬅️ Kembali ke Menu Utama"):
     st.session_state.menu = "home"
     st.rerun()
 
-# ================= LOAD DATA =================
+# ================= LOAD DATA PUNISHMENT =================
 SHEET_ID = "1U2pNGXMfffHxeOF3cXS9ba54TTuqf2q61he-qfX0bSo"
 URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv&gid=0"
 
@@ -194,7 +195,6 @@ k4.metric("Total Pelanggaran Jenis GPS", hitung_jenis("GPS"))
 k5.metric("Total Pelanggaran Jenis System", hitung_jenis("SISTEM") + hitung_jenis("SYSTEM"))
 k6.metric("Total Pelanggaran Jenis Reguler", hitung_jenis("REGULER"))
 
-# ================= WARNA =================
 NAVY = "#071F45"
 BIRU_SETRA = "#0E4DA4"
 BIRU_TERANG = "#2A7FFF"
@@ -213,7 +213,6 @@ with col1:
     fig_ytd.update_traces(textposition='outside', textfont=dict(color="#071F45", size=11))
     fig_ytd.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter", color="#071F45"), title_font=dict(size=14, color="#071F45"), xaxis=dict(title="Bulan", showgrid=False), yaxis=dict(title="Total", showgrid=True, gridcolor="#EDF1F8"))
     st.plotly_chart(fig_ytd, use_container_width=True)
-
 with col2:
     d_pie = df_f['JENIS PELANGGARAN'].value_counts().reset_index()
     d_pie.columns = ['JENIS PELANGGARAN', 'count']
@@ -222,7 +221,6 @@ with col2:
     fig_pie.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, font=dict(family="Inter"))
     st.plotly_chart(fig_pie, use_container_width=True)
 
-# ================= CHART BAWAH =================
 d_day = df_chart.groupby('TANGGAL_HARI').size().reset_index(name='count').sort_values('TANGGAL_HARI')
 d_day = d_day.set_index('TANGGAL_HARI').reindex(range(1, 32), fill_value=0).reset_index()
 d_day.columns = ['TANGGAL_HARI', 'count']
@@ -239,7 +237,6 @@ fig3.update_traces(textposition='outside')
 fig3.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter"), title_font=dict(size=14), xaxis=dict(showgrid=True, gridcolor="#EDF1F8"), yaxis=dict(showgrid=False))
 st.plotly_chart(fig3, use_container_width=True)
 
-# ================= TABEL =================
 st.markdown('<div class="section-title">Detail Data Pelanggaran</div>', unsafe_allow_html=True)
 df_tampil = df_f.drop(columns=['TANGGAL_SORT', 'ID_KARYAWAN'], errors='ignore')
 st.dataframe(df_tampil, use_container_width=True)
