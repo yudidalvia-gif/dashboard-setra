@@ -86,8 +86,9 @@ with col_new2:
         df_curr = df_chart[df_chart['BULAN_ANGKA'] == bulan_terakhir]
         d_curr = df_curr['JENIS PELANGGARAN'].value_counts().reset_index()
         d_curr.columns = ['JENIS PELANGGARAN', 'count']
-        fig_curr = px.pie(d_curr, names='JENIS PELANGGARAN', values='count', title='Record Punishment Current Month')
+        fig_curr = px.pie(d_curr, names='JENIS PELANGGARAN', values='count', title='Record Punishment By Category')
         fig_curr.update_traces(textinfo='percent+label', textposition='outside')
+        fig_curr.update_layout(showlegend=False)
         st.plotly_chart(fig_curr, use_container_width=True)
 
 # 5. Day to Day jadi LINE
