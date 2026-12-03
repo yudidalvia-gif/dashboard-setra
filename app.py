@@ -1,181 +1,102 @@
 import streamlit as st
 import pandas as pd
-import plotly.express as px
+from utils import load_data, style_header, topbar
 
-st.set_page_config(page_title="Dashboard Monitoring Operation SETRA", layout="wide")
+st.set_page_config(page_title="SETRA - Command Center", page_icon="🚁", layout="wide")
+style_header()
 
-# ================= DESIGN DARI WARNA LOGO SETRA =================
-st.markdown("""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-    * { font-family: 'Inter', sans-serif; }
-    .stApp { background-color: #EDF1F8; }
-    .block-container { padding-top: 1.2rem; max-width: 1350px; }
+if "menu" not in st.session_state:
+    st.session_state.menu = "home"
 
-    .topbar {
-        background: linear-gradient(90deg, #071F45 0%, #0E4DA4 55%, #2A7FFF 100%);
-        border-radius: 16px; padding: 20px 26px;
-        display: flex; justify-content: space-between; align-items: center;
-        margin-bottom: 18px; box-shadow: 0 8px 25px rgba(7,31,69,0.25);
-    }
-    .topbar h1 { margin:0; font-size: 23px; font-weight: 800; color: white; letter-spacing: -0.5px; }
-    .topbar p { margin: 4px 0 0 0; font-size: 13px; color: #D6E4FF; }
-    .badge {
-        background: rgba(255,255,255,0.18); color: white; font-size: 11px; font-weight: 600;
-        padding: 7px 13px; border-radius: 20px; letter-spacing: 0.5px;
-        border: 1px solid rgba(255,255,255,0.3);
-    }
-    div[data-testid="stMetric"] {
-        background: #FFFFFF !important; border: 1px solid #D6E0F0 !important;
-        border-top: 4px solid #0E4DA4 !important; border-radius: 14px !important;
-        padding: 18px !important; box-shadow: 0 2px 10px rgba(7,31,69,0.06) !important;
-    }
-    div[data-testid="stMetric"] label {
-        color: #5B6B85 !important; font-size: 11px !important;
-        font-weight: 700 !important; text-transform: uppercase; letter-spacing: 0.7px;
-    }
-    div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
-        color: #071F45 !important; font-size: 30px !important; font-weight: 800 !important;
-    }
-    .section-title {
-        font-size: 15px; font-weight: 800; color: #071F45;
-        margin: 22px 0 12px 0; display: flex; align-items: center; gap: 9px;
-    }
-    .section-title::before {
-        content: ""; width: 6px; height: 20px;
-        background: linear-gradient(180deg, #0E4DA4, #2A7FFF);
-        border-radius: 3px; display: inline-block;
-    }
-    div[data-testid="stPlotlyChart"] {
-        background: white; border: 1px solid #D6E0F0;
-        border-radius: 14px; padding: 8px;
-        box-shadow: 0 2px 10px rgba(7,31,69,0.05);
-    }
-    div[data-testid="stDataFrame"] { border-radius: 14px; overflow: hidden; border: 1px solid #D6E0F0; }
-    section[data-testid="stSidebar"] { background: linear-gradient(180deg, #071F45 0%, #0A2E62 100%) !important; }
-    section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2, section[data-testid="stSidebar"] h3, section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] p { color: #E6EEFF !important; }
-    div[data-testid="stSuccess"] { background: #E8F0FF; color: #071F45; border: 1px solid #B9CFFF; border-radius: 10px; }
-</style>
-""", unsafe_allow_html=True)
+df = load_data()
 
-# ================= HEADER =================
-c1, c2 = st.columns([1, 5])
-with c1:
-    st.image("LOGO.png", width=170)
-with c2:
-    st.markdown("""
-    <div class="topbar">
-        <div>
-            <h1>PT SETRA PRABA PERKASA</h1>
-            <p>Dashboard Monitoring Punishment &nbsp;•&nbsp; Operation Division</p>
-        </div>
-        <div class="badge">● LIVE DATA &nbsp;•&nbsp; GOOGLE SHEETS</div>
-    </div>
-    """, unsafe_allow_html=True)
+# ================= HOME =================
+if st.session_state.menu == "home":
+    topbar("SETRA COMMAND CENTER", "Executive Summary • Punishment • BBM • KPI • Daily Monitoring • PT SETRA PRABA PERKASA")
+    st.subheader("📂 Pilih Dashboard")
+    st.write("Klik salah satu tombol di bawah ini:")
 
-# ================= LOAD DATA =================
-SHEET_ID = "1U2pNGXMfffHxeOF3cXS9ba54TTuqf2q61he-qfX0bSo"
-URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv&gid=0"
+    if st.button("📕  DASHBOARD PUNISHMENT  -  Analisis pelanggaran, top pelanggar, per OP & per jenis.", use_container_width=True):
+        st.session_state.menu = "punishment"
+        st.rerun()
 
-@st.cache_data(ttl=60)
-def load_data():
-    df = pd.read_csv(URL)
-    df.columns = [c.strip().upper() for c in df.columns]
-    if 'NO' in df.columns:
-        df = df.drop(columns=['NO'])
-    bulan_map = {'Januari':'January','Februari':'February','Maret':'March','April':'April','Mei':'May','Juni':'June','Juli':'July','Agustus':'August','September':'September','Oktober':'October','November':'November','Desember':'December'}
-    df['TANGGAL'] = df['TANGGAL'].astype(str)
-    for indo, eng in bulan_map.items():
-        df['TANGGAL'] = df['TANGGAL'].str.replace(indo, eng, regex=False)
-    df['TANGGAL_SORT'] = pd.to_datetime(df['TANGGAL'], errors='coerce')
-    df = df.sort_values('TANGGAL_SORT', ascending=False)
-    df['NAMA'] = df['NAMA'].astype(str).str.strip().str.upper()
-    df['NIK'] = df['NIK'].astype(str).str.strip()
-    df['JENIS PELANGGARAN'] = df['JENIS PELANGGARAN'].astype(str).str.strip().str.upper()
-    df['ID_KARYAWAN'] = df.apply(lambda x: x['NIK'] if x['NIK'] not in ['nan','','None'] else x['NAMA'], axis=1)
-    return df
+    st.write("")
+    if st.button("⛽  DASHBOARD RASIO BBM  -  Efisiensi BBM per armada / OP. (Segera)", use_container_width=True, disabled=True):
+        pass
+    st.write("")
+    if st.button("🎯  DASHBOARD KPI  -  Pencapaian target, ranking karyawan & OP. (Segera)", use_container_width=True, disabled=True):
+        pass
+    st.write("")
+    if st.button("📅  DASHBOARD MONITORING DAILY  -  Monitoring harian. (Segera)", use_container_width=True, disabled=True):
+        pass
 
-try:
-    df = load_data()
-except:
-    st.error("Gagal ambil data dari Google Sheets.")
-    st.stop()
+    st.divider()
+    st.caption(f"Total baris: {len(df):,} • Sumber: Google Spreadsheet SETRA")
 
-st.success(f"Data berhasil diambil — Total {len(df)} pelanggaran dari Google Sheets.")
+# ================= PUNISHMENT =================
+elif st.session_state.menu == "punishment":
+    topbar("DASHBOARD PUNISHMENT", "Analisis Pelanggaran • SETRA COMMAND CENTER")
 
-# ================= FILTER =================
-st.sidebar.header("Filter Data")
-tahun_pilih = st.sidebar.multiselect("Tahun", sorted(df['TAHUN'].dropna().unique()), default=sorted(df['TAHUN'].dropna().unique()))
-bulan_pilih = st.sidebar.multiselect("Bulan", sorted(df['BULAN'].dropna().unique()), default=sorted(df['BULAN'].dropna().unique()))
-jenispelanggaran_pilih = st.sidebar.multiselect("Jenis Pelanggaran", sorted(df['JENIS PELANGGARAN'].dropna().unique()), default=sorted(df['JENIS PELANGGARAN'].dropna().unique()))
-vendor_pilih = st.sidebar.multiselect("Vendor", sorted(df['VENDOR'].dropna().unique()), default=sorted(df['VENDOR'].dropna().unique()))
+    if st.button("⬅️ Kembali ke Menu Utama"):
+        st.session_state.menu = "home"
+        st.rerun()
 
-df_f = df[(df['TAHUN'].isin(tahun_pilih)) & (df['BULAN'].isin(bulan_pilih)) & (df['VENDOR'].isin(vendor_pilih)) & (df["JENIS PELANGGARAN"].isin(jenispelanggaran_pilih))]
+    if df.empty:
+        st.warning("Data kosong / gagal load dari Spreadsheet.")
+        st.stop()
 
-def hitung_jenis(keyword):
-    return len(df_f[df_f['JENIS PELANGGARAN'].astype(str).str.contains(keyword, case=False, na=False)])
+    # Filter
+    st.sidebar.header("🔍 Filter")
+    if 'TANGGAL' in df.columns:
+        min_date = df['TANGGAL'].min()
+        max_date = df['TANGGAL'].max()
+        if pd.notna(min_date) and pd.notna(max_date):
+            start, end = st.sidebar.date_input("Rentang Tanggal", [min_date.date(), max_date.date()])
+            df = df[(df['TANGGAL'].dt.date >= start) & (df['TANGGAL'].dt.date <= end)]
+    if 'OPERATING POINT' in df.columns:
+        op_list = sorted(df['OPERATING POINT'].dropna().unique().tolist())
+        op_pilih = st.sidebar.multiselect("Operating Point", op_list, default=op_list)
+        df = df[df['OPERATING POINT'].isin(op_pilih)]
+    if 'JENIS PELANGGARAN' in df.columns:
+        jenis_list = sorted(df['JENIS PELANGGARAN'].dropna().unique().tolist())
+        jenis_pilih = st.sidebar.multiselect("Jenis Pelanggaran", jenis_list, default=jenis_list)
+        df = df[df['JENIS PELANGGARAN'].isin(jenis_pilih)]
 
-# ================= KPI =================
-st.markdown('<div class="section-title">Ringkasan Pelanggaran</div>', unsafe_allow_html=True)
-k1, k2, k3 = st.columns(3)
-k1.metric("Total Pelanggaran", len(df_f))
-k2.metric("Total Karyawan Terlibat", df_f['ID_KARYAWAN'].nunique())
-k3.metric("Total Pelanggaran Jenis Rasio BBM", hitung_jenis("RASIO BBM"))
-k4, k5, k6 = st.columns(3)
-k4.metric("Total Pelanggaran Jenis GPS", hitung_jenis("GPS"))
-k5.metric("Total Pelanggaran Jenis System", hitung_jenis("SISTEM") + hitung_jenis("SYSTEM"))
-k6.metric("Total Pelanggaran Jenis Reguler", hitung_jenis("REGULER"))
+    total_pun = len(df)
+    total_karyawan = df['ID_KARYAWAN'].nunique()
+    total_op = df['OPERATING POINT'].nunique() if 'OPERATING POINT' in df.columns else 0
+    top_count = df['NAMA'].value_counts().iloc[0] if 'NAMA' in df.columns and len(df)>0 else 0
 
-# ================= WARNA =================
-NAVY = "#071F45"
-BIRU_SETRA = "#0E4DA4"
-BIRU_TERANG = "#2A7FFF"
-PIE_COLORS = ["#071F45", "#0E4DA4", "#2A7FFF", "#7AB0FF", "#B9CFFF", "#5B6B85"]
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Total Punishment", f"{total_pun:,}")
+    c2.metric("Karyawan Terlibat", f"{total_karyawan:,}")
+    c3.metric("Operating Point", f"{total_op}")
+    c4.metric("Pelanggaran Terbanyak 1 Orang", f"{top_count}")
 
-# ================= CHART ATAS =================
-st.markdown('<div class="section-title">Record Punishment</div>', unsafe_allow_html=True)
-df_chart = df_f.dropna(subset=['TANGGAL_SORT']).copy()
-df_chart['BULAN_ANGKA'] = df_chart['TANGGAL_SORT'].dt.month
-df_chart['TANGGAL_HARI'] = df_chart['TANGGAL_SORT'].dt.day
+    st.divider()
+    col1, col2 = st.columns(2)
+    with col1:
+        st.subheader("📊 Punishment per Operating Point")
+        if 'OPERATING POINT' in df.columns:
+            st.bar_chart(df['OPERATING POINT'].value_counts().sort_values(ascending=False))
+    with col2:
+        st.subheader("📊 Punishment per Jenis Pelanggaran")
+        if 'JENIS PELANGGARAN' in df.columns:
+            st.bar_chart(df['JENIS PELANGGARAN'].value_counts().sort_values(ascending=False))
 
-col1, col2 = st.columns(2)
-with col1:
-    d_ytd = df_chart.groupby('BULAN_ANGKA').size().reset_index(name='count').sort_values('BULAN_ANGKA')
-    fig_ytd = px.bar(d_ytd, x='BULAN_ANGKA', y='count', title='Trend Record Punishment YTD', color_discrete_sequence=[BIRU_SETRA], text='count')
-    fig_ytd.update_traces(textposition='outside', textfont=dict(color="#071F45", size=11))
-    fig_ytd.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter", color="#071F45"), title_font=dict(size=14, color="#071F45"), xaxis=dict(title="Bulan", showgrid=False), yaxis=dict(title="Total", showgrid=True, gridcolor="#EDF1F8"))
-    st.plotly_chart(fig_ytd, use_container_width=True)
+    st.divider()
+    col3, col4 = st.columns(2)
+    with col3:
+        st.subheader("📈 Trend Punishment Harian")
+        if 'TANGGAL' in df.columns:
+            st.line_chart(df.groupby(df['TANGGAL'].dt.date).size())
+    with col4:
+        st.subheader("🏆 Top 10 Pelanggar")
+        if 'NAMA' in df.columns:
+            st.bar_chart(df['NAMA'].value_counts().head(10).sort_values(ascending=True))
 
-with col2:
-    d_pie = df_f['JENIS PELANGGARAN'].value_counts().reset_index()
-    d_pie.columns = ['JENIS PELANGGARAN', 'count']
-    fig_pie = px.pie(d_pie, names='JENIS PELANGGARAN', values='count', title='Record Punishment per Jenis Pelanggaran', color_discrete_sequence=PIE_COLORS, hole=0.45)
-    fig_pie.update_traces(textinfo='percent+label+value', textposition='outside', textfont=dict(size=11))
-    fig_pie.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, font=dict(family="Inter"))
-    st.plotly_chart(fig_pie, use_container_width=True)
-
-# ================= CHART BAWAH =================
-d_day = df_chart.groupby('TANGGAL_HARI').size().reset_index(name='count').sort_values('TANGGAL_HARI')
-d_day = d_day.set_index('TANGGAL_HARI').reindex(range(1, 32), fill_value=0).reset_index()
-d_day.columns = ['TANGGAL_HARI', 'count']
-fig_day = px.line(d_day, x='TANGGAL_HARI', y='count', title='Record Punishment Day to Day', markers=True, text='count', color_discrete_sequence=[BIRU_SETRA])
-fig_day.update_traces(textposition='top center', line=dict(width=2.5), marker=dict(size=6, color=BIRU_TERANG, line=dict(color=NAVY, width=1)))
-fig_day.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter"), title_font=dict(size=14), xaxis=dict(tickmode='linear', tick0=1, dtick=1, range=[1,31], title="Tanggal", showgrid=False), yaxis=dict(title="Total", showgrid=True, gridcolor="#EDF1F8"))
-st.plotly_chart(fig_day, use_container_width=True)
-
-st.markdown('<div class="section-title">Detail Analisis</div>', unsafe_allow_html=True)
-top_op = df_f['OPERATING POINT'].value_counts().head(10).reset_index()
-top_op.columns = ['OPERATING POINT', 'count']
-fig3 = px.bar(top_op, x='count', y='OPERATING POINT', orientation='h', title='Top 10 Operating Point Terbanyak Pelanggaran', text='count', color_discrete_sequence=[BIRU_SETRA])
-fig3.update_traces(textposition='outside')
-fig3.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter"), title_font=dict(size=14), xaxis=dict(showgrid=True, gridcolor="#EDF1F8"), yaxis=dict(showgrid=False))
-st.plotly_chart(fig3, use_container_width=True)
-
-# ================= TABEL =================
-st.markdown('<div class="section-title">Detail Data Pelanggaran</div>', unsafe_allow_html=True)
-df_tampil = df_f.drop(columns=['TANGGAL_SORT', 'ID_KARYAWAN'], errors='ignore')
-st.dataframe(df_tampil, use_container_width=True)
-
-st.markdown('<div class="section-title">Karyawan Paling Sering Melanggar</div>', unsafe_allow_html=True)
-top_nama = df_f.groupby(['NAMA','OPERATING POINT']).size().reset_index(name='JUMLAH').sort_values('JUMLAH', ascending=False).head(10)
-st.dataframe(top_nama, use_container_width=True)
+    st.divider()
+    st.subheader("📋 Detail Data Punishment")
+    st.dataframe(df, use_container_width=True, height=400)
+    st.download_button("⬇️ Download Data (CSV)", df.to_csv(index=False).encode('utf-8'), "punishment_filtered.csv", "text/csv")
+    st.caption(f"Menampilkan {len(df):,} baris setelah filter • Sumber: Google Spreadsheet SETRA")
