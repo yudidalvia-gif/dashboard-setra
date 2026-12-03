@@ -64,10 +64,10 @@ WARNA = "#1B5A7A"
 
 col_new1, col_new2 = st.columns(2)
 with col_new1:
-    d_ytd = df_chart.groupby('BULAN_ANGKA').size().reset_index(name='count')
+    d_ytd = df_chart.groupby('BULAN').size().reset_index(name='Record Count')
     # Urutin bulan 1-12 biar rapi
-    d_ytd = d_ytd.sort_values('BULAN_ANGKA')
-    fig_ytd = px.bar(d_ytd, x='BULAN_ANGKA', y='count', title='Trend Record Punishment YTD', color_discrete_sequence=[WARNA], text='count')
+    d_ytd = d_ytd.sort_values('BULAN')
+    fig_ytd = px.bar(d_ytd, x='BULANA', y='count', title='Trend Record Punishment YTD', color_discrete_sequence=[WARNA], text='count')
     fig_ytd.update_traces(textposition='outside')
     fig_ytd.update_layout(showlegend=False)
     st.plotly_chart(fig_ytd, use_container_width=True)
@@ -75,8 +75,8 @@ with col_new1:
 with col_new2:
     # Ambil bulan terakhir dari data yang ke-filter
     if len(df_chart) > 0:
-        bulan_terakhir = df_chart['BULAN_ANGKA'].max()
-        df_curr = df_chart[df_chart['BULAN_ANGKA'] == bulan_terakhir]
+        bulan_terakhir = df_chart['BULAN'].max()
+        df_curr = df_chart[df_chart['BULAN'] == bulan_terakhir]
         d_curr = df_curr['JENIS PELANGGARAN'].value_counts().reset_index()
         d_curr.columns = ['JENIS PELANGGARAN', 'count']
         d_curr = d_curr.sort_values('count', ascending=True)
