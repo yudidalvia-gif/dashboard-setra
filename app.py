@@ -95,6 +95,7 @@ with col_new2:
 d_day = df_chart.groupby('TANGGAL_HARI').size().reset_index(name='count')
 d_day = d_day.sort_values('TANGGAL_HARI')
 fig_day = px.line(d_day, x='TANGGAL_HARI', y='count', title='Record Punishment Day to Day', markers=True)
+fig_day.update_traces(textposition='top center')
 fig_day.update_layout(showlegend=False)
 st.plotly_chart(fig_day, use_container_width=True)
 
