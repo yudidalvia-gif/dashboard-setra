@@ -48,14 +48,22 @@ vendor_pilih = st.sidebar.multiselect("Vendor", sorted(df['VENDOR'].dropna().uni
 
 df_f = df[(df['TAHUN'].isin(tahun_pilih)) & (df['BULAN'].isin(bulan_pilih)) & (df['VENDOR'].isin(vendor_pilih)) & (df["JENIS PELANGGARAN"].isin(jenispelanggaran_pilih))]
 
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Total Pelanggaran", len(df_f))
-c2.metric("Total Karyawan Terlibat", df_f['ID_KARYAWAN'].nunique())
-c3.metric("Total SP 1", len(df_f[df_f['TINGKAT PELANGGARAN'].astype(str).str.contains("SP 1", na=False)]))
-c4.metric("Total Surat Teguran", len(df_f[df_f['TINGKAT PELANGGARAN'].astype(str).str.contains("TEGURAN", na=False)]))
+# --- KPI - 6 & 7 DIHAPUS, 8-11 DITAMBAH ---
+# Helper hitung per jenis
+def hitung_jenis(keyword):
+    return len(df_f[df_f['JENIS PELANGGARAN'].astype(str).str.contains(keyword, case=False, na=False)])
 
-# --- BARU: 3 CHART RECORD PUNISHMENT DI BAWAH TOTAL PELANGGARAN ---
-# Pakai TANGGAL_SORT yang udah ada, jadi nggak perlu ubah data
+k1, k2, k3 = st.columns(3)
+k1.metric("Total Pelanggaran", len(df_f))
+k2.metric("Total Karyawan Terlibat", df_f['ID_KARYAWAN'].nunique())
+k3.metric("Total Pelanggaran Jenis Rasio BBM", hitung_jenis("RASIO BBM"))
+
+k4, k5, k6 = st.columns(3)
+k4.metric("Total Pelanggaran Jenis GPS", hitung_jenis("GPS"))
+k5.metric("Total Pelanggaran Jenis System", hitung_jenis("SYSTEM"))
+k6.metric("Total Pelanggaran Jenis Reguler", hitung_jenis("REGULER"))
+
+# --- 3 CHART RECORD PUNISHMENT ---
 df_chart = df_f.dropna(subset=['TANGGAL_SORT']).copy()
 df_chart['BULAN_ANGKA'] = df_chart['TANGGAL_SORT'].dt.month
 df_chart['TANGGAL_HARI'] = df_chart['TANGGAL_SORT'].dt.day
@@ -65,7 +73,6 @@ WARNA = "#1B5A7A"
 col_new1, col_new2 = st.columns(2)
 with col_new1:
     d_ytd = df_chart.groupby('BULAN_ANGKA').size().reset_index(name='count')
-    # Urutin bulan 1-12 biar rapi
     d_ytd = d_ytd.sort_values('BULAN_ANGKA')
     fig_ytd = px.bar(d_ytd, x='BULAN_ANGKA', y='count', title='Trend Record Punishment YTD', color_discrete_sequence=[WARNA], text='count')
     fig_ytd.update_traces(textposition='outside')
@@ -73,49 +80,37 @@ with col_new1:
     st.plotly_chart(fig_ytd, use_container_width=True)
 
 with col_new2:
-    # Ambil bulan terakhir dari data yang ke-filter
+    # 2. Current Month jadi PIE + PERCENT
     if len(df_chart) > 0:
         bulan_terakhir = df_chart['BULAN_ANGKA'].max()
         df_curr = df_chart[df_chart['BULAN_ANGKA'] == bulan_terakhir]
         d_curr = df_curr['JENIS PELANGGARAN'].value_counts().reset_index()
         d_curr.columns = ['JENIS PELANGGARAN', 'count']
-        d_curr = d_curr.sort_values('count', ascending=True)
-        fig_curr = px.bar(d_curr, x='count', y='JENIS PELANGGARAN', orientation='h', title='Record Punishment Current Month', color_discrete_sequence=[WARNA], text='count')
-        fig_curr.update_traces(textposition='outside')
-        fig_curr.update_layout(showlegend=False)
+        fig_curr = px.pie(d_curr, names='JENIS PELANGGARAN', values='count', title='Record Punishment Current Month')
+        fig_curr.update_traces(textinfo='percent+label', textposition='outside')
         st.plotly_chart(fig_curr, use_container_width=True)
 
-# Bawah - Full width
+# 5. Day to Day jadi LINE
 d_day = df_chart.groupby('TANGGAL_HARI').size().reset_index(name='count')
 d_day = d_day.sort_values('TANGGAL_HARI')
-fig_day = px.bar(d_day, x='TANGGAL_HARI', y='count', title='Record Punishment Day to Day', color_discrete_sequence=[WARNA], text='count')
-fig_day.update_traces(textposition='outside')
+fig_day = px.line(d_day, x='TANGGAL_HARI', y='count', title='Record Punishment Day to Day', markers=True)
 fig_day.update_layout(showlegend=False)
 st.plotly_chart(fig_day, use_container_width=True)
 
 st.markdown("---")
 
-# --- GRAFIK 1 & 2 (LAMA, NGGAK DIUBAH) ---
+# --- GRAFIK LAMA YANG MASIH DIPAKAI ---
+# 3. Trend Tingkat Pelanggaran DIHAPUS, jadi tinggal 1 baris ini
 col_a, col_b = st.columns(2)
 with col_a:
-    # 1. JUDUL DIGANTI JADI TREND TINGKAT PELANGGARAN
-    d1 = df_f['TINGKAT PELANGGARAN'].value_counts().reset_index()
-    d1.columns = ['TINGKAT PELANGGARAN', 'count']
-    fig1 = px.bar(d1, x='TINGKAT PELANGGARAN', y='count', title='Trend Tingkat Pelanggaran', color='TINGKAT PELANGGARAN', text='count')
-    fig1.update_traces(textposition='outside') # Angka di atas bar
-    fig1.update_layout(showlegend=False) # HILANGIN LEGEND YANG DI-X
-    st.plotly_chart(fig1, use_container_width=True)
-
-with col_b:
+    # 1. Pelanggaran per Jenis jadi PIE + PERCENT
     d2 = df_f['JENIS PELANGGARAN'].value_counts().reset_index()
     d2.columns = ['JENIS PELANGGARAN', 'count']
-    fig2 = px.bar(d2, x='JENIS PELANGGARAN', y='count', title='Pelanggaran per Jenis', color='JENIS PELANGGARAN', text='count')
-    fig2.update_traces(textposition='outside')
-    fig2.update_layout(showlegend=False) # HILANGIN LEGEND YANG DI-X
+    fig2 = px.pie(d2, names='JENIS PELANGGARAN', values='count', title='Pelanggaran per Jenis (REGULER vs SISTEM)')
+    fig2.update_traces(textinfo='percent+label', textposition='outside')
     st.plotly_chart(fig2, use_container_width=True)
 
-col_c, col_d = st.columns(2)
-with col_c:
+with col_b:
     top_op = df_f['OPERATING POINT'].value_counts().head(10).reset_index()
     top_op.columns = ['OPERATING POINT', 'count']
     fig3 = px.bar(top_op, x='count', y='OPERATING POINT', orientation='h', title='Top 10 Operating Point Terbanyak Pelanggaran', text='count')
@@ -123,13 +118,7 @@ with col_c:
     fig3.update_layout(showlegend=False)
     st.plotly_chart(fig3, use_container_width=True)
 
-with col_d:
-    d4 = df_f['JABATAN'].value_counts().reset_index()
-    d4.columns = ['JABATAN', 'count']
-    fig4 = px.bar(d4, x='JABATAN', y='count', title='Pelanggaran per Jabatan', color='JABATAN', text='count')
-    fig4.update_traces(textposition='outside')
-    fig4.update_layout(showlegend=False)
-    st.plotly_chart(fig4, use_container_width=True)
+# 4. Pelanggaran per Jabatan DIHAPUS
 
 st.write("### Detail Data Pelanggaran")
 df_tampil = df_f.drop(columns=['TANGGAL_SORT', 'ID_KARYAWAN'], errors='ignore')
