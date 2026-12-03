@@ -61,19 +61,52 @@ if "menu" not in st.session_state:
     st.session_state.menu = "home"
 
 # ================= HEADER =================
-c1, c2 = st.columns([1, 5])
-with c1:
-    st.image("LOGO.png", width=170)
-with c2:
+if st.session_state.menu == "home":
+    # TAMPILAN MENU - Logo gede di tengah
     st.markdown("""
-    <div class="topbar">
-        <div>
-            <h1>PT SETRA PRABA PERKASA</h1>
-            <p>Dashboard Monitoring Punishment &nbsp;•&nbsp; Operation Division</p>
-        </div>
-        <div class="badge">● LIVE DATA &nbsp;•&nbsp; GOOGLE SHEETS</div>
+    <style>
+        .logo-box {
+            background: white;
+            border: 1px solid #D6E0F0;
+            border-radius: 18px;
+            padding: 22px 20px 16px 20px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(7,31,69,0.08);
+            margin-bottom: 18px;
+        }
+        .logo-box h1 {
+            margin: 10px 0 0 0; font-size: 26px; font-weight: 800;
+            color: #071F45; letter-spacing: -0.5px;
+        }
+        .logo-box p {
+            margin: 4px 0 0 0; font-size: 13px; color: #5B6B85;
+        }
+    </style>
+    """, unsafe_allow_html=True)
+    _, clog, _ = st.columns([1, 1.2, 1])
+    with clog:
+        st.image("LOGO.png", use_container_width=True)
+    st.markdown("""
+    <div class="logo-box">
+        <h1>PT SETRA PRABA PERKASA</h1>
+        <p>Dashboard Monitoring &nbsp;•&nbsp; Operation Division &nbsp;•&nbsp; Live Data Google Sheets</p>
     </div>
     """, unsafe_allow_html=True)
+else:
+    # TAMPILAN DALAM DASHBOARD - Logo kecil aja
+    c1, c2 = st.columns([1, 5])
+    with c1:
+        st.image("LOGO.png", width=170)
+    with c2:
+        st.markdown("""
+        <div class="topbar">
+            <div>
+                <h1>PT SETRA PRABA PERKASA</h1>
+                <p>Dashboard Monitoring Punishment &nbsp;•&nbsp; Operation Division</p>
+            </div>
+            <div class="badge">● LIVE DATA &nbsp;•&nbsp; GOOGLE SHEETS</div>
+        </div>
+        """, unsafe_allow_html=True)
 
 # ================= MENU AWAL - 5 KARTU =================
 if st.session_state.menu == "home":
