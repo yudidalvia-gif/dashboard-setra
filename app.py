@@ -123,7 +123,6 @@ k2.metric("Total Karyawan Terlibat", df_f['ID_KARYAWAN'].nunique())
 k3.metric("Total Pelanggaran Jenis Rasio BBM", hitung_jenis("RASIO BBM"))
 k4, k5, k6 = st.columns(3)
 k4.metric("Total Pelanggaran Jenis GPS", hitung_jenis("GPS"))
-# SISTEM dan SYSTEM dihitung bareng biar tidak 0
 k5.metric("Total Pelanggaran Jenis System", hitung_jenis("SISTEM") + hitung_jenis("SYSTEM"))
 k6.metric("Total Pelanggaran Jenis Reguler", hitung_jenis("REGULER"))
 
@@ -144,16 +143,15 @@ with col1:
     d_ytd = df_chart.groupby('BULAN_ANGKA').size().reset_index(name='count').sort_values('BULAN_ANGKA')
     fig_ytd = px.bar(d_ytd, x='BULAN_ANGKA', y='count', title='Trend Record Punishment YTD', color_discrete_sequence=[BIRU_SETRA], text='count')
     fig_ytd.update_traces(textposition='outside', textfont=dict(color="#071F45", size=11))
-    fig_ytd.update_layout(showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter", color="#071F45"), title_font=dict(size=14, color="#071F45"), xaxis=dict(title="Bulan", showgrid=False), yaxis=dict(title="Total", showgrid=True, gridcolor="#EDF1F8"))
+    fig_ytd.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter", color="#071F45"), title_font=dict(size=14, color="#071F45"), xaxis=dict(title="Bulan", showgrid=False), yaxis=dict(title="Total", showgrid=True, gridcolor="#EDF1F8"))
     st.plotly_chart(fig_ytd, use_container_width=True)
 
 with col2:
-    # BUKAN CURRENT MONTH LAGI - Total sesuai filter
     d_pie = df_f['JENIS PELANGGARAN'].value_counts().reset_index()
     d_pie.columns = ['JENIS PELANGGARAN', 'count']
     fig_pie = px.pie(d_pie, names='JENIS PELANGGARAN', values='count', title='Record Punishment per Jenis Pelanggaran', color_discrete_sequence=PIE_COLORS, hole=0.45)
     fig_pie.update_traces(textinfo='percent+label+value', textposition='outside', textfont=dict(size=11))
-    fig_pie.update_layout(showlegend=False, font=dict(family="Inter"))
+    fig_pie.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, font=dict(family="Inter"))
     st.plotly_chart(fig_pie, use_container_width=True)
 
 # ================= CHART BAWAH =================
@@ -162,7 +160,7 @@ d_day = d_day.set_index('TANGGAL_HARI').reindex(range(1, 32), fill_value=0).rese
 d_day.columns = ['TANGGAL_HARI', 'count']
 fig_day = px.line(d_day, x='TANGGAL_HARI', y='count', title='Record Punishment Day to Day', markers=True, text='count', color_discrete_sequence=[BIRU_SETRA])
 fig_day.update_traces(textposition='top center', line=dict(width=2.5), marker=dict(size=6, color=BIRU_TERANG, line=dict(color=NAVY, width=1)))
-fig_day.update_layout(showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter"), title_font=dict(size=14), xaxis=dict(tickmode='linear', tick0=1, dtick=1, range=[1,31], title="Tanggal", showgrid=False), yaxis=dict(title="Total", showgrid=True, gridcolor="#EDF1F8"))
+fig_day.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter"), title_font=dict(size=14), xaxis=dict(tickmode='linear', tick0=1, dtick=1, range=[1,31], title="Tanggal", showgrid=False), yaxis=dict(title="Total", showgrid=True, gridcolor="#EDF1F8"))
 st.plotly_chart(fig_day, use_container_width=True)
 
 st.markdown('<div class="section-title">Detail Analisis</div>', unsafe_allow_html=True)
@@ -170,7 +168,7 @@ top_op = df_f['OPERATING POINT'].value_counts().head(10).reset_index()
 top_op.columns = ['OPERATING POINT', 'count']
 fig3 = px.bar(top_op, x='count', y='OPERATING POINT', orientation='h', title='Top 10 Operating Point Terbanyak Pelanggaran', text='count', color_discrete_sequence=[BIRU_SETRA])
 fig3.update_traces(textposition='outside')
-fig3.update_layout(showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter"), title_font=dict(size=14), xaxis=dict(showgrid=True, gridcolor="#EDF1F8"), yaxis=dict(showgrid=False))
+fig3.update_layout(title_x=0.5, title_xanchor='center', showlegend=False, plot_bgcolor='white', paper_bgcolor='white', font=dict(family="Inter"), title_font=dict(size=14), xaxis=dict(showgrid=True, gridcolor="#EDF1F8"), yaxis=dict(showgrid=False))
 st.plotly_chart(fig3, use_container_width=True)
 
 # ================= TABEL =================
