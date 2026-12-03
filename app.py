@@ -54,6 +54,8 @@ st.markdown("""
     section[data-testid="stSidebar"] { background: linear-gradient(180deg, #071F45 0%, #0A2E62 100%) !important; }
     section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2, section[data-testid="stSidebar"] h3, section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] p { color: #E6EEFF !important; }
     div[data-testid="stSuccess"] { background: #E8F0FF; color: #071F45; border: 1px solid #B9CFFF; border-radius: 10px; }
+    /* Biar kotak search di multiselect lebih keliatan */
+    div[data-testid="stMultiSelect"] div[data-baseweb="select"] { background: white; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -176,7 +178,6 @@ SHEET_ID = "1U2pNGXMfffHxeOF3cXS9ba54TTuqf2q61he-qfX0bSo"
 URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv&gid=0"
 
 def bersihin_angka(x):
-    # 2025.0 -> "2025", 1.0 -> "1", nan -> ""
     try:
         if pd.isna(x):
             return ""
@@ -194,14 +195,10 @@ def load_data():
     df = df.loc[:, ~df.columns.duplicated()]
     if 'NO' in df.columns:
         df = df.drop(columns=['NO'])
-
-    # --- FIX ANGKA .0 DI TAHUN & BULAN ---
     if 'TAHUN' in df.columns:
         df['TAHUN'] = df['TAHUN'].apply(bersihin_angka)
     if 'BULAN' in df.columns:
-        # Kalau BULAN isinya angka 1.0 -> jadi "1", kalau nama bulan tetap nama
         df['BULAN'] = df['BULAN'].apply(bersihin_angka)
-
     bulan_map = {'Januari':'January','Februari':'February','Maret':'March','April':'April','Mei':'May','Juni':'June','Juli':'July','Agustus':'August','September':'September','Oktober':'October','November':'November','Desember':'December'}
     df['TANGGAL'] = df['TANGGAL'].astype(str)
     for indo, eng in bulan_map.items():
@@ -224,10 +221,10 @@ except:
 
 st.success(f"Data berhasil diambil — Total {len(df)} pelanggaran dari Google Sheets.")
 
-# ================= FILTER - UDAH DIBENERIN + ADA OPERATING POINT =================
+# ================= FILTER - SEMUA BISA DI-SEARCH =================
 st.sidebar.header("Filter Data")
+st.sidebar.caption("💡 Klik filter, lalu ketik untuk cari. Contoh: ketik CIK untuk cari CIKARANG")
 
-# Urutan bulan biar rapi
 urutan_bulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember",
                 "January","February","March","April","May","June","July","August","September","October","November","December",
                 "1","2","3","4","5","6","7","8","9","10","11","12"]
@@ -239,11 +236,12 @@ list_jenis = sorted([x for x in df['JENIS PELANGGARAN'].dropna().unique() if x n
 list_vendor = sorted([x for x in df['VENDOR'].dropna().unique() if x not in ["NAN",""]])
 list_op = sorted([x for x in df['OPERATING POINT'].dropna().unique() if x not in ["NAN",""]])
 
-tahun_pilih = st.sidebar.multiselect("Tahun", list_tahun, default=list_tahun)
-bulan_pilih = st.sidebar.multiselect("Bulan", list_bulan, default=list_bulan)
-jenispelanggaran_pilih = st.sidebar.multiselect("Jenis Pelanggaran", list_jenis, default=list_jenis)
-vendor_pilih = st.sidebar.multiselect("Vendor", list_vendor, default=list_vendor)
-op_pilih = st.sidebar.multiselect("Operating Point", list_op, default=list_op)
+# Semua multiselect sekarang ada placeholder search-nya
+tahun_pilih = st.sidebar.multiselect("Tahun", list_tahun, default=list_tahun, placeholder="Ketik untuk cari Tahun...")
+bulan_pilih = st.sidebar.multiselect("Bulan", list_bulan, default=list_bulan, placeholder="Ketik untuk cari Bulan...")
+jenispelanggaran_pilih = st.sidebar.multiselect("Jenis Pelanggaran", list_jenis, default=list_jenis, placeholder="Ketik untuk cari Jenis Pelanggaran...")
+vendor_pilih = st.sidebar.multiselect("Vendor", list_vendor, default=list_vendor, placeholder="Ketik untuk cari Vendor...")
+op_pilih = st.sidebar.multiselect("Operating Point", list_op, default=list_op, placeholder="Ketik untuk cari OP... contoh: CIKARANG")
 
 df_f = df[
     (df['TAHUN'].isin(tahun_pilih)) &
