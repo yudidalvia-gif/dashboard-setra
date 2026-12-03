@@ -109,7 +109,7 @@ with col_a:
 with col_b:
     d2 = df_f['JENIS PELANGGARAN'].value_counts().reset_index()
     d2.columns = ['JENIS PELANGGARAN', 'count']
-    fig2 = px.bar(d2, x='JENIS PELANGGARAN', y='count', title='Pelanggaran per Jenis (REGULER vs SISTEM)', color='JENIS PELANGGARAN', text='count')
+    fig2 = px.pie(d2, x='JENIS PELANGGARAN', y='count', title='Pelanggaran per Jenis', color='JENIS PELANGGARAN', text='count')
     fig2.update_traces(textposition='outside')
     fig2.update_layout(showlegend=False) # HILANGIN LEGEND YANG DI-X
     st.plotly_chart(fig2, use_container_width=True)
