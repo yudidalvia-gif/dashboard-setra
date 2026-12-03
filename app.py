@@ -91,12 +91,27 @@ with col_new2:
         fig_curr.update_layout(showlegend=False)
         st.plotly_chart(fig_curr, use_container_width=True)
 
-# 5. Day to Day jadi LINE + LABEL ANGKA
+# 5. Day to Day jadi LINE + LABEL ANGKA + AXIS 1-31 URUT
 d_day = df_chart.groupby('TANGGAL_HARI').size().reset_index(name='count')
 d_day = d_day.sort_values('TANGGAL_HARI')
+
+# Paksa bikin tanggal 1-31, yang kosong jadi 0
+d_day = d_day.set_index('TANGGAL_HARI').reindex(range(1, 32), fill_value=0).reset_index()
+d_day.columns = ['TANGGAL_HARI', 'count']
+
 fig_day = px.line(d_day, x='TANGGAL_HARI', y='count', title='Record Punishment Day to Day', markers=True, text='count')
 fig_day.update_traces(textposition='top center')
-fig_day.update_layout(showlegend=False)
+fig_day.update_layout(
+    showlegend=False,
+    xaxis=dict(
+        tickmode='linear',
+        tick0=1,
+        dtick=1,
+        range=[1, 31],
+        title='Tanggal'
+    ),
+    yaxis=dict(title='Total')
+)
 st.plotly_chart(fig_day, use_container_width=True)
 
 st.markdown("---")
