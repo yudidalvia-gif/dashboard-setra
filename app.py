@@ -54,7 +54,48 @@ c2.metric("Total Karyawan Terlibat", df_f['ID_KARYAWAN'].nunique())
 c3.metric("Total SP 1", len(df_f[df_f['TINGKAT PELANGGARAN'].astype(str).str.contains("SP 1", na=False)]))
 c4.metric("Total Surat Teguran", len(df_f[df_f['TINGKAT PELANGGARAN'].astype(str).str.contains("TEGURAN", na=False)]))
 
-# --- GRAFIK 1 & 2 ---
+# --- BARU: 3 CHART RECORD PUNISHMENT DI BAWAH TOTAL PELANGGARAN ---
+# Pakai TANGGAL_SORT yang udah ada, jadi nggak perlu ubah data
+df_chart = df_f.dropna(subset=['TANGGAL_SORT']).copy()
+df_chart['BULAN_ANGKA'] = df_chart['TANGGAL_SORT'].dt.month
+df_chart['TANGGAL_HARI'] = df_chart['TANGGAL_SORT'].dt.day
+
+WARNA = "#1B5A7A"
+
+col_new1, col_new2 = st.columns(2)
+with col_new1:
+    d_ytd = df_chart.groupby('BULAN_ANGKA').size().reset_index(name='count')
+    # Urutin bulan 1-12 biar rapi
+    d_ytd = d_ytd.sort_values('BULAN_ANGKA')
+    fig_ytd = px.bar(d_ytd, x='BULAN_ANGKA', y='count', title='Trend Record Punishment YTD', color_discrete_sequence=[WARNA], text='count')
+    fig_ytd.update_traces(textposition='outside')
+    fig_ytd.update_layout(showlegend=False)
+    st.plotly_chart(fig_ytd, use_container_width=True)
+
+with col_new2:
+    # Ambil bulan terakhir dari data yang ke-filter
+    if len(df_chart) > 0:
+        bulan_terakhir = df_chart['BULAN_ANGKA'].max()
+        df_curr = df_chart[df_chart['BULAN_ANGKA'] == bulan_terakhir]
+        d_curr = df_curr['JENIS PELANGGARAN'].value_counts().reset_index()
+        d_curr.columns = ['JENIS PELANGGARAN', 'count']
+        d_curr = d_curr.sort_values('count', ascending=True)
+        fig_curr = px.bar(d_curr, x='count', y='JENIS PELANGGARAN', orientation='h', title='Record Punishment Current Month', color_discrete_sequence=[WARNA], text='count')
+        fig_curr.update_traces(textposition='outside')
+        fig_curr.update_layout(showlegend=False)
+        st.plotly_chart(fig_curr, use_container_width=True)
+
+# Bawah - Full width
+d_day = df_chart.groupby('TANGGAL_HARI').size().reset_index(name='count')
+d_day = d_day.sort_values('TANGGAL_HARI')
+fig_day = px.bar(d_day, x='TANGGAL_HARI', y='count', title='Record Punishment Day to Day', color_discrete_sequence=[WARNA], text='count')
+fig_day.update_traces(textposition='outside')
+fig_day.update_layout(showlegend=False)
+st.plotly_chart(fig_day, use_container_width=True)
+
+st.markdown("---")
+
+# --- GRAFIK 1 & 2 (LAMA, NGGAK DIUBAH) ---
 col_a, col_b = st.columns(2)
 with col_a:
     # 1. JUDUL DIGANTI JADI TREND TINGKAT PELANGGARAN
