@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
-st.set_page_config(page_title="Dashboard Pelanggaran SETRA", layout="wide")
+st.set_page_config(page_title="Dashboard Monitoring Operation SETRA", layout="wide")
 st.image("LOGO.png", width=300)
 st.title("PT SETRA PRABA PERKASA")
 st.subheader("Dashboard Monitoring Punishment")
