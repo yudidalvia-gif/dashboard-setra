@@ -1,31 +1,52 @@
 import streamlit as st
 
-st.set_page_config(page_title="Dashboard SETRA", layout="wide")
-
-_, col_logo, _ = st.columns([1, 1.2, 1])
-with col_logo:
-    st.image("LOGO.png", use_container_width=True)
+st.set_page_config(page_title="SETRA - Dashboard Monitoring", layout="wide")
 
 st.markdown("""
-<div style="background:white; border:1px solid #D6E0F0; border-radius:18px; padding:22px; text-align:center; margin-bottom:18px;">
-    <h1 style="margin:0; color:#071F45;">PT SETRA PRABA PERKASA</h1>
-    <p style="margin:4px 0 0 0; color:#5B6B85;">Dashboard Monitoring - Operation Division - Live Data Google Sheets</p>
-</div>
+<style>
+    .block-container { max-width: 1000px; padding-top: 2rem; }
+    div[data-testid="stButton"] > button {
+        width: 100%; height: 55px; border-radius: 10px;
+        border: 1px solid #D6E0F0; background: white;
+        color: #5B6B85; font-weight: 600; font-size: 12px;
+        letter-spacing: 0.5px;
+    }
+    div[data-testid="stButton"] > button:hover {
+        border-color: #0E4DA4; color: #0E4DA4;
+        box-shadow: 0 4px 15px rgba(14,77,164,0.15);
+    }
+</style>
 """, unsafe_allow_html=True)
+
+st.image("LOGO.png", width=320)
+st.markdown("<h2 style='text-align:center; color:#071F45;'>PT SETRA PRABA PERKASA</h2>", unsafe_allow_html=True)
+st.markdown("<p style='text-align:center; color:#5B6B85;'>Dashboard Monitoring - Operation Division - Live Data Google Sheets</p>", unsafe_allow_html=True)
 
 st.markdown("### Pilih Dashboard")
 
-c1, c2 = st.columns(2)
-with c1:
-    if st.button("DASHBOARD PUNISHMENT", use_container_width=True):
+# BARIS 1 - No.1 dan No.2
+col1, col2 = st.columns(2)
+with col1:
+    if st.button("DASHBOARD PUNISHMENT"):
         st.switch_page("pages/1_Punishment.py")
-with c2:
-    st.button("DASHBOARD RASIO BBM", use_container_width=True, disabled=True)
+with col2:
+    if st.button("GPS ANALYTICS"):
+        st.switch_page("pages/6_GPS_Analytics.py")
 
-c3, c4 = st.columns(2)
-with c3:
-    st.button("DASHBOARD KPI", use_container_width=True, disabled=True)
-with c4:
-    st.button("DASHBOARD MONITORING DAILY", use_container_width=True, disabled=True)
+# BARIS 2 - No.3 dan No.4
+col3, col4 = st.columns(2)
+with col3:
+    if st.button("DASHBOARD RASIO BBM"):
+        st.switch_page("pages/2_Rasio_BBM.py")
+with col4:
+    if st.button("DASHBOARD KPI"):
+        st.switch_page("pages/3_KPI.py")
 
-st.button("DASHBOARD SAFETY ACTIVITY", use_container_width=True, disabled=True)
+# BARIS 3 - No.5 dan No.6
+col5, col6 = st.columns(2)
+with col5:
+    if st.button("DASHBOARD MONITORING DAILY"):
+        st.switch_page("pages/4_Monitoring_Daily.py")
+with col6:
+    if st.button("DASHBOARD SAFETY ACTIVITY"):
+        st.switch_page("pages/5_Safety_Activity.py")
