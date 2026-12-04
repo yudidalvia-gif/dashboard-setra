@@ -4,7 +4,7 @@ import requests
 import math
 import time
 
-st.title("TEST 10 TITIK - GPS Analytics")
+st.title("GPS Analytics - Sedang Dalam Pengembangan")
 
 # 1. Baca Spreadsheet - Sheet Engine Off
 SHEET_ID = "1BXn6zAea2UGEbR7r9GgqIMzhRxM0vsyw6v_xcGWo6rU"
