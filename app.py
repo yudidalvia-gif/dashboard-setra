@@ -40,7 +40,7 @@ with c1:
         st.switch_page("pages/1_Punishment.py")
 with c2:
     if st.button("GPS ANALYTICS", use_container_width=True):
-        st.switch_page("pages/6_GPS_Analytics.py")
+        st.switch_page("pages/2_GPS_Analytics.py")
 
 # BARIS 2
 c3, c4 = st.columns(2)
