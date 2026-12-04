@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 import requests
-import time
+import math
 
 st.title("TEST 1 TITIK - GPS Analytics")
 
@@ -23,6 +23,8 @@ st.dataframe(df[["LONGLAT"]].head(1))
 
 lonlat = str(df.iloc[0]["LONGLAT"]).strip()
 lat, lon = lonlat.split(",")
+lat_f = float(lat)
+lon_f = float(lon)
 st.write(f"Koordinat yang dites: Lat {lat}, Lon {lon}")
 
 # 3. Ubah koordinat jadi alamat pakai Nominatim (gratis)
@@ -41,46 +43,35 @@ st.subheader("TEST 2 - Ada apa di radius 100 meter?")
 
 st.write(f"Lagi cek lingkaran 100 meter dari titik {lat},{lon}...")
 
-# Query lebih simpel, 1x jalan langsung cari semua
-query = f"""
-[out:json][timeout:25];
-nwr(around:100,{lat},{lon})["amenity"~"fuel|motorcycle_repair"];
-out center;
-nwr(around:100,{lat},{lon})["shop"~"convenience|car_repair|motorcycle_repair"];
-out center;
-"""
+# Hitung kotak 100 meter di sekeliling titik (100m = 0.0009 derajat)
+# Ini trik biar kita bisa tanya ke Nominatim pakai viewbox
+d = 0.0009
+min_lat = lat_f - d
+max_lat = lat_f + d
+min_lon = lon_f - d / math.cos(math.radians(lat_f))
+max_lon = lon_f + d / math.cos(math.radians(lat_f))
+viewbox = f"{min_lon},{max_lat},{max_lon},{min_lat}"
 
-# Coba 2 server Overpass, kalau yang pertama sibuk, pindah ke yang kedua
-servers = [
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter"
-]
+# Kita cari 1-1: SPBU, Alfamart, Indomaret, Bengkel
+kata_kunci = ["SPBU", "Alfamart", "Indomaret", "bengkel", "Pertamina", "Indomaret"]
+ketemu = []
 
-hasil = []
-sukses = False
-for server in servers:
+for kata in kata_kunci:
     try:
-        r = requests.post(server, data={"data": query}, timeout=30)
-        # Cek dulu, kalau bukan JSON, skip ke server berikutnya
-        if r.status_code == 200 and r.text.strip().startswith("{"):
-            hasil = r.json().get("elements", [])
-            sukses = True
-            st.write(f"Berhasil tanya ke: {server}")
-            break
-        else:
-            st.write(f"Server {server} lagi sibuk, coba pindah...")
+        q_url = f"https://nominatim.openstreetmap.org/search?format=json&q={kata}&viewbox={viewbox}&bounded=1&limit=5"
+        r = requests.get(q_url, headers=headers, timeout=15).json()
+        for item in r:
+            ketemu.append(f"{item.get('display_name','').split(',')[0]} | dicari pakai kata: {kata}")
     except Exception as e:
-        st.write(f"Server {server} gagal: {e}")
+        st.write(f"Gagal cari {kata}: {e}")
 
-if not sukses:
-    st.warning("Overpass lagi sibuk semua. Coba Refresh halaman ini 1x lagi ya.")
-elif not hasil:
+# Hapus duplikat
+ketemu = list(dict.fromkeys(ketemu))
+
+if not ketemu:
     st.warning("Dalam 100 meter, TIDAK ada Alfamart / SPBU / Bengkel yang ke-detect di peta.")
     st.write("Berarti titik ini kemungkinan: Jalan Raya / Permukiman / Lahan Kosong")
 else:
-    st.success(f"Ketemu {len(hasil)} tempat dalam 100 meter:")
-    for h in hasil:
-        tags = h.get("tags", {})
-        nama = tags.get("name", "- tidak ada nama -")
-        jenis = tags.get("amenity", tags.get("shop", "lainnya"))
-        st.write(f"- {nama} | jenis: {jenis}")
+    st.success(f"Ketemu {len(ketemu)} tempat dalam 100 meter:")
+    for k in ketemu:
+        st.write(f"- {k}")
